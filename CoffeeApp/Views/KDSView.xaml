@@ -1,0 +1,180 @@
+<UserControl x:Class="CoffeeApp.Views.KDSView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" 
+             d:DesignHeight="768" d:DesignWidth="1024"
+             Background="{StaticResource BgDark}">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP BAR -->
+        <Border Grid.Row="0" Height="70" Background="#14141E" BorderBrush="#232332" BorderThickness="0,0,0,1">
+            <Grid Margin="20,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🍳" FontSize="26" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="Kitchen Production Board (KDS)" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentGold}" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- SignalR connectivity status -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Background="#232332" CornerRadius="8" Padding="12,6">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Fill="{StaticResource GreenSuccess}" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSignalRConnected}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource GreenSuccess}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSignalRConnected}" Value="False">
+                                                <Setter Property="Fill" Value="{StaticResource RedAlert}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding ConnectionStatusText}" Style="{StaticResource BodyText}" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Logout" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" Margin="0,0,10,0" FontSize="14"/>
+                    <Button Style="{StaticResource ModernSecondaryButton}" Padding="10,6" Command="{Binding LogoutCommand}">
+                        <TextBlock Text="🚪" FontSize="14"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- KANBAN BOARD -->
+        <Grid Grid.Row="1" Margin="15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1*"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Column 1: Chờ pha chế -->
+            <Border Grid.Column="0" Style="{StaticResource GlassPanel}" Margin="8" Padding="15">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,15">
+                        <Border Background="#FF9800" CornerRadius="10" Padding="8,4" Margin="0,0,10,0">
+                            <TextBlock Text="{Binding PendingOrders.Count}" Foreground="Black" FontWeight="Bold" FontSize="12"/>
+                        </Border>
+                        <TextBlock Text="CHỜ PHA CHẾ (PENDING)" Style="{StaticResource TitleText}" FontSize="18" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Tickets List -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding PendingOrders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#21212E" CornerRadius="10" BorderThickness="1" BorderBrush="#3A3A52" Margin="0,0,0,12" Padding="15">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            
+                                            <Grid>
+                                                <TextBlock Text="{Binding Order.OrderID, StringFormat='Order ID: #{0}'}" Foreground="{StaticResource AccentGold}" FontWeight="Bold" FontSize="15"/>
+                                                <TextBlock Text="{Binding Order.OrderDate, StringFormat='{}{0:HH:mm}'}" Style="{StaticResource BodyText}" FontSize="12" HorizontalAlignment="Right"/>
+                                            </Grid>
+
+                                            <!-- Content summary -->
+                                            <TextBlock Grid.Row="1" Text="{Binding ItemsSummary}" Foreground="{StaticResource TextLight}" FontSize="14" Margin="0,10" FontWeight="SemiBold" LineHeight="20"/>
+
+                                            <!-- Action Button -->
+                                            <Button Grid.Row="2" Style="{StaticResource ModernButton}" Content="BẮT ĐẦU PHA CHẾ" Height="36" Margin="0,5,0,0" 
+                                                    Command="{Binding DataContext.StartOrderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- Column 2: Đang thực hiện -->
+            <Border Grid.Column="1" Style="{StaticResource GlassPanel}" Margin="8" Padding="15">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,15">
+                        <Border Background="{StaticResource AccentGold}" CornerRadius="10" Padding="8,4" Margin="0,0,10,0">
+                            <TextBlock Text="{Binding ProcessingOrders.Count}" Foreground="Black" FontWeight="Bold" FontSize="12"/>
+                        </Border>
+                        <TextBlock Text="ĐANG THỰC HIỆN (PROCESSING)" Style="{StaticResource TitleText}" FontSize="18" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Tickets List -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ProcessingOrders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#252538" CornerRadius="10" BorderThickness="1.5" BorderBrush="{StaticResource AccentGold}" Margin="0,0,0,12" Padding="15">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+
+                                            <Grid>
+                                                <TextBlock Text="{Binding Order.OrderID, StringFormat='Order ID: #{0}'}" Foreground="{StaticResource AccentGold}" FontWeight="Bold" FontSize="15"/>
+                                                <TextBlock Text="{Binding Order.OrderDate, StringFormat='{}{0:HH:mm}'}" Style="{StaticResource BodyText}" FontSize="12" HorizontalAlignment="Right"/>
+                                            </Grid>
+
+                                            <!-- Content summary -->
+                                            <TextBlock Grid.Row="1" Text="{Binding ItemsSummary}" Foreground="{StaticResource TextLight}" FontSize="14" Margin="0,10" FontWeight="SemiBold" LineHeight="20"/>
+
+                                            <!-- Action Button -->
+                                            <Button Grid.Row="2" Background="{StaticResource GreenSuccess}" Content="HOÀN THÀNH ĐƠN" Height="36" Margin="0,5,0,0" 
+                                                    Command="{Binding DataContext.CompleteOrderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource ModernButton}">
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#34D399"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

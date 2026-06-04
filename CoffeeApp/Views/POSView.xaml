@@ -1,0 +1,384 @@
+<UserControl x:Class="CoffeeApp.Views.POSView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CoffeeApp.ViewModels"
+             mc:Ignorable="d" 
+             d:DesignHeight="768" d:DesignWidth="1280"
+             Background="{StaticResource BgDark}">
+
+    <UserControl.Resources>
+        <!-- Converter or helper: Convert boolean to Visibility -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        
+        <!-- Inverse Boolean to Visibility -->
+        <Style x:Key="OutOfStockCardStyle" TargetType="Border">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOutOfStock}" Value="True">
+                    <Setter Property="Opacity" Value="0.4"/>
+                    <Setter Property="Background" Value="#3E2E2E"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2.5*"/>
+            <ColumnDefinition Width="1*"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP BAR / HEADER -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Height="70" Background="#14141E" BorderBrush="#232332" BorderThickness="0,0,0,1">
+            <Grid Margin="20,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="☕" FontSize="26" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="Smart Coffee POS" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentGold}" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Search -->
+                <TextBox Grid.Column="1" Style="{StaticResource ModernTextBox}" Width="350" Height="38" HorizontalAlignment="Center" VerticalAlignment="Center" 
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="Search drinks..."/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#232332" CornerRadius="8" Padding="12,6" Margin="0,0,15,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Fill="{Binding IsSignalRConnected, Converter={StaticResource BoolToVis}}" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSignalRConnected}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource GreenSuccess}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSignalRConnected}" Value="False">
+                                                <Setter Property="Fill" Value="{StaticResource RedAlert}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding ConnectionStatusText}" Style="{StaticResource BodyText}" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <TextBlock Text="Logout" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" Margin="0,0,10,0" FontSize="14"/>
+                    <Button Style="{StaticResource ModernSecondaryButton}" Padding="10,6" Command="{Binding LogoutCommand}">
+                        <TextBlock Text="🚪" FontSize="14"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- LEFT PANEL: MENU & PRODUCTS -->
+        <Grid Grid.Row="1" Grid.Column="0" Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Category Filter Chips -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,15">
+                <Button Content="All Menu" Style="{StaticResource ModernSecondaryButton}" Padding="16,8" Command="{Binding ClearCategoryCommand}" Margin="0,0,10,0"/>
+                <ListBox Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                         ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Chip" Background="#1E1E2C" CornerRadius="18" Padding="16,8" Margin="0,0,10,0" BorderBrush="#2D2D3E" BorderThickness="1" SnapsToDevicePixels="True" Cursor="Hand">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource AccentGold}"/>
+                                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource AccentGold}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource AccentGold}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding CategoryName}" FontWeight="SemiBold" Foreground="{StaticResource TextLight}"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+
+            <!-- Grid Scrollable of Products -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding FilteredProducts}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" VerticalAlignment="Top"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="8" Height="150" ClipToBounds="True">
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource GlassPanelHover}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsOutOfStock}" Value="True">
+                                                <Setter Property="Opacity" Value="0.45"/>
+                                                <Setter Property="Background" Value="#251818"/>
+                                                <Setter Property="BorderBrush" Value="#3E2E2E"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Border.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding DataContext.SelectProductCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                </Border.InputBindings>
+                                <Grid Margin="15">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="🥤" FontSize="28" HorizontalAlignment="Left"/>
+                                    
+                                    <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Product.ProductName}" Style="{StaticResource TitleText}" FontSize="18" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Product.Category.CategoryName}" Style="{StaticResource BodyText}" FontSize="12"/>
+                                    </StackPanel>
+                                    
+                                    <Grid Grid.Row="2">
+                                        <TextBlock Text="{Binding Price, StringFormat='{}{0:N0} đ'}" Foreground="{StaticResource AccentGold}" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <!-- Out Of Stock Banner Overlay -->
+                                    <Border Background="#BFD32F2F" CornerRadius="4" Padding="6,2" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding IsOutOfStock, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="OUT OF STOCK" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- RIGHT PANEL: CART -->
+        <Border Grid.Row="1" Grid.Column="1" Background="#15151F" BorderBrush="#232332" BorderThickness="1,0,0,0">
+            <Grid Margin="15">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Current Order" Style="{StaticResource TitleText}" FontSize="20" Margin="0,0,0,15"/>
+
+                <!-- Cart Items List -->
+                <ListView Grid.Row="1" ItemsSource="{Binding Cart}" Background="Transparent" BorderThickness="0" Margin="0,0,0,15">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListViewItem">
+                                        <Border Background="#1C1C24" CornerRadius="8" Padding="10" Margin="0,0,0,8" BorderBrush="#2E2E3E" BorderThickness="1">
+                                            <ContentPresenter/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="{Binding DrinkName}" Foreground="{StaticResource TextLight}" FontWeight="SemiBold" FontSize="14"/>
+                                <TextBlock Grid.Row="1" Text="{Binding Note}" Style="{StaticResource BodyText}" FontSize="11" Margin="0,2,0,0" Foreground="{StaticResource AccentGold}"/>
+                                <TextBlock Grid.Row="2" Text="{Binding TotalPrice, StringFormat='{}{0:N0} đ'}" Foreground="{StaticResource TextDim}" FontSize="12" Margin="0,4,0,0"/>
+
+                                <!-- Controls panel -->
+                                <StackPanel Grid.Column="1" Grid.RowSpan="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource ModernSecondaryButton}" Padding="6,2" Content="-" Command="{Binding DataContext.DecrementCartItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                    <TextBlock Text="{Binding Quantity}" Foreground="{StaticResource TextLight}" FontWeight="Bold" Width="24" TextAlignment="Center" VerticalAlignment="Center"/>
+                                    <Button Style="{StaticResource ModernSecondaryButton}" Padding="6,2" Content="+" Command="{Binding DataContext.IncrementCartItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <!-- Divider -->
+                <Border Grid.Row="2" Height="1" Background="#2E2E3E" Margin="0,0,0,15"/>
+
+                <!-- Total Amount & Checkout -->
+                <StackPanel Grid.Row="3">
+                    <Grid Margin="0,0,0,15">
+                        <TextBlock Text="Total Amount" Style="{StaticResource BodyText}" FontSize="16"/>
+                        <TextBlock Text="{Binding CartTotal, StringFormat='{}{0:N0} đ'}" Foreground="{StaticResource AccentGold}" FontWeight="Bold" FontSize="22" HorizontalAlignment="Right"/>
+                    </Grid>
+                    
+                    <Button Style="{StaticResource ModernButton}" Height="50" Content="PAY &amp; SEND TO KITCHEN" Command="{Binding CheckoutCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MODAL OVERLAY: TOPPING SELECTOR -->
+        <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" Background="#90000000" Visibility="{Binding ShowToppingPopup, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource GlassPanel}" Width="450" Height="480" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Customize Toppings" Style="{StaticResource TitleText}" FontSize="22"/>
+                        <TextBlock Text="{Binding ToppingTargetProduct.Product.ProductName}" Style="{StaticResource BodyText}" Margin="0,2,0,20"/>
+                    </StackPanel>
+
+                    <!-- Toppings Selection -->
+                    <StackPanel Grid.Row="1" Margin="5,0">
+                        <CheckBox Style="{StaticResource ToppingCheckBox}" Content="Milk Foam (+7.000 đ)" IsChecked="{Binding HasMilkFoam}" Margin="0,0,0,12"/>
+                        <CheckBox Style="{StaticResource ToppingCheckBox}" Content="Pearls Trân châu (+5.000 đ)" IsChecked="{Binding HasPearls}" Margin="0,0,0,12"/>
+                        <CheckBox Style="{StaticResource ToppingCheckBox}" Content="Pudding (+8.000 đ)" IsChecked="{Binding HasPudding}" Margin="0,0,0,12"/>
+                        <CheckBox Style="{StaticResource ToppingCheckBox}" Content="Extra Shot Espresso (+10.000 đ)" IsChecked="{Binding HasExtraShot}" Margin="0,0,0,20"/>
+
+                        <TextBlock Text="Special Note" Style="{StaticResource BodyText}" Margin="0,0,0,8" FontWeight="SemiBold"/>
+                        <TextBox Style="{StaticResource ModernTextBox}" Height="60" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding OrderNote, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <!-- Footer & Add button -->
+                    <Grid Grid.Row="2" Margin="0,20,0,0">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Price Summary" Style="{StaticResource BodyText}" FontSize="12"/>
+                            <TextBlock Text="{Binding ToppingPopupPrice, StringFormat='{}{0:N0} đ'}" Foreground="{StaticResource AccentGold}" FontWeight="Bold" FontSize="20"/>
+                        </StackPanel>
+                        
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource ModernSecondaryButton}" Content="Cancel" Margin="0,0,10,0" Width="100" Command="{Binding CloseToppingPopupCommand}"/>
+                            <Button Style="{StaticResource ModernButton}" Content="Add To Order" Width="140" Command="{Binding AddToCartCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- PRINT RECEIPT PREVIEW MODAL -->
+        <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" Background="#B0000000" Visibility="{Binding ShowReceiptPreview, Converter={StaticResource BoolToVis}}">
+            <Border Background="White" CornerRadius="12" Width="380" Height="520" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel HorizontalAlignment="Center" Margin="0,0,0,15">
+                        <TextBlock Text="☕ SMART COFFEE SHOP" FontSize="16" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center"/>
+                        <TextBlock Text="123 Innovative Way, Tech City" FontSize="11" Foreground="#555" HorizontalAlignment="Center" Margin="0,2"/>
+                        <TextBlock Text="Tel: (028) 1234-5678" FontSize="11" Foreground="#555" HorizontalAlignment="Center"/>
+                        <Border Height="1" BorderBrush="Black" BorderThickness="0,0,0,1" Margin="0,10" Width="330"/>
+                    </StackPanel>
+
+                    <!-- Invoice Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="5,0">
+                            <Grid Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding PrintedOrder.OrderID, StringFormat='Order ID: #{0}'}" FontSize="12" FontWeight="Bold" Foreground="Black"/>
+                                    <TextBlock Text="{Binding PrintedOrder.OrderDate, StringFormat='Date: {0:dd/MM/yyyy HH:mm}'}" FontSize="11" Foreground="#555"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding PrintedOrder.Account.FullName, StringFormat='Cashier: {0}'}" FontSize="11" Foreground="#555" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                            </Grid>
+
+                            <Border Height="1" BorderBrush="#DDD" BorderThickness="0,0,0,1" Margin="0,5"/>
+
+                            <!-- Details list -->
+                            <ItemsControl ItemsSource="{Binding PrintedOrder.OrderDetails}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Product.ProductName}" FontSize="12" FontWeight="SemiBold" Foreground="Black"/>
+                                                <TextBlock Text="{Binding Note}" FontSize="10" Foreground="#555" Visibility="{Binding Note.Length, Converter={StaticResource BoolToVis}}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Quantity, StringFormat='{}{0} x '}" FontSize="12" Foreground="Black"/>
+                                                <TextBlock Text="{Binding Price, StringFormat='{}{0:N0}đ'}" FontSize="12" Foreground="Black" FontWeight="Bold"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border Height="1" BorderBrush="#DDD" BorderThickness="0,0,0,1" Margin="0,5"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2">
+                        <Border Height="1" BorderBrush="Black" BorderThickness="0,0,0,1" Margin="0,5"/>
+                        <Grid Margin="0,5">
+                            <TextBlock Text="Total Paid:" FontSize="14" FontWeight="Bold" Foreground="Black"/>
+                            <TextBlock Text="{Binding PrintedOrder.TotalAmount, StringFormat='{}{0:N0} đ'}" FontSize="16" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <TextBlock Text="Thank you! See you again!" FontSize="11" FontStyle="Italic" Foreground="#555" HorizontalAlignment="Center" Margin="0,10,0,20"/>
+                        
+                        <Button Style="{StaticResource ModernButton}" Height="38" Content="Close &amp; Print Template" Command="{Binding CloseReceiptCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- FLOATING SLIDE NOTIFICATION BANNER -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource GlassPanel}" Background="#E0151522" BorderBrush="{StaticResource GreenSuccess}" BorderThickness="2" Width="360" Height="70" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="20" CornerRadius="10" 
+                Visibility="{Binding IsNotificationVisible, Converter={StaticResource BoolToVis}}" Panel.ZIndex="999">
+            <Grid Margin="15,10">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="🔔" FontSize="24" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Notification" FontWeight="Bold" Foreground="{StaticResource GreenSuccess}" FontSize="14"/>
+                        <TextBlock Text="{Binding NotificationMessage}" Foreground="{StaticResource TextLight}" FontSize="12" TextWrapping="NoWrap" Width="260"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
